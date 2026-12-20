@@ -1,20 +1,21 @@
 import { useState } from "react";
 import "./App.css";
-import TimeInput from "./components/TimeInput";
-import AddItem from "./components/AddItem";
-import { Box, Container, Typography } from "@mui/material";
-import DisplayItem from "./components/DisplayItem";
+import {
+  Box,
+  Container,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@mui/material";
+import CookMode from "./components/CookMode";
+import PlanMode from "./components/PlanMode";
+import type { ScheduleItem } from "./types";
 
-interface ScheduleItem {
-  id: string;
-  name: string;
-  hours: number;
-  minutes: number;
-}
+type AppMode = "plan" | "cook";
 
 function App() {
   const [readyTime, setReadyTime] = useState("19:00");
   const [scheduledItems, setScheduledItems] = useState<ScheduleItem[]>([]);
+  const [mode, setMode] = useState<AppMode>("plan");
 
   const handleAddItem = (item: {
     name: string;
@@ -44,51 +45,52 @@ function App() {
     );
   };
 
+  const handleStartedChange = (id: string, started: boolean) => {
+    setScheduledItems((prevItems) =>
+      prevItems.map((item) =>
+        item.id === id
+          ? { ...item, startedAt: started ? Date.now() : undefined }
+          : item,
+      ),
+    );
+  };
+
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Typography
-        variant="h6"
-        component="h2"
-        sx={{ mb: 1, color: "text.secondary" }}
-      >
-        Fancy a
-      </Typography>
-      <Typography variant="h1" component="h1" sx={{ mb: 4 }}>
-        Roast, Mate?
-      </Typography>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "row",
-          gap: 2,
-          width: "100%",
-          alignItems: "center",
-          mb: 4,
-        }}
-      >
-        <Typography variant="body1">
-          When do you want the roast to be ready?:
-        </Typography>
-        <TimeInput
-          value={readyTime}
-          onChange={(newValue) => {
-            setReadyTime(newValue);
-            console.log("Selected time:", newValue);
+      <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
+        <ToggleButtonGroup
+          value={mode}
+          exclusive
+          onChange={(_, nextMode: AppMode | null) => {
+            if (nextMode) setMode(nextMode);
           }}
-        />
+          aria-label="app mode"
+        >
+          <ToggleButton value="plan" aria-label="plan mode">
+            Plan
+          </ToggleButton>
+          <ToggleButton value="cook" aria-label="cook mode">
+            Cook
+          </ToggleButton>
+        </ToggleButtonGroup>
       </Box>
-      <AddItem addAction={handleAddItem} />
-      {scheduledItems.map((item) => (
-        <DisplayItem
-          key={item.id}
-          name={item.name}
-          hours={item.hours}
-          minutes={item.minutes}
-          endTime={readyTime}
-          editAction={(updatedItem) => handleEditItem(item.id, updatedItem)}
-          deleteAction={() => handleDeleteItem(item.id)}
+
+      {mode === "plan" ? (
+        <PlanMode
+          readyTime={readyTime}
+          scheduledItems={scheduledItems}
+          onReadyTimeChange={setReadyTime}
+          onAddItem={handleAddItem}
+          onEditItem={handleEditItem}
+          onDeleteItem={handleDeleteItem}
         />
-      ))}
+      ) : (
+        <CookMode
+          readyTime={readyTime}
+          scheduledItems={scheduledItems}
+          onStartedChange={handleStartedChange}
+        />
+      )}
     </Container>
   );
 }
