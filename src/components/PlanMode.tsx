@@ -1,4 +1,4 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Paper, Typography } from "@mui/material";
 import AddItem from "./AddItem";
 import DisplayItem from "./DisplayItem";
 import TimeInput from "./TimeInput";
@@ -26,43 +26,82 @@ const PlanMode: React.FC<PlanModeProps> = ({
 }) => {
   return (
     <>
-      <Typography
-        variant="h6"
-        component="h2"
-        sx={{ mb: 1, color: "text.secondary" }}
-      >
-        Fancy a
-      </Typography>
-      <Typography variant="h1" component="h1" sx={{ mb: 4 }}>
-        Roast, Mate?
-      </Typography>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "row",
-          gap: 2,
-          width: "100%",
-          alignItems: "center",
-          mb: 4,
-        }}
-      >
-        <Typography variant="body1">
-          When do you want the roast to be ready?:
+      <Box sx={{ textAlign: "center", mb: 4 }}>
+        <Typography
+          variant="overline"
+          component="p"
+          sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: 2 }}
+        >
+          Fancy a
         </Typography>
-        <TimeInput value={readyTime} onChange={onReadyTimeChange} />
+        <Typography
+          variant="h1"
+          component="h1"
+          sx={{
+            mb: 1,
+            fontSize: { xs: "2.75rem", sm: "4rem" },
+            fontWeight: 700,
+            letterSpacing: "-0.04em",
+            lineHeight: 1.1,
+          }}
+        >
+          Roast, Mate?
+        </Typography>
       </Box>
-      <AddItem addAction={onAddItem} />
-      {scheduledItems.map((item) => (
-        <DisplayItem
-          key={item.id}
-          name={item.name}
-          hours={item.hours}
-          minutes={item.minutes}
-          endTime={readyTime}
-          editAction={(updatedItem) => onEditItem(item.id, updatedItem)}
-          deleteAction={() => onDeleteItem(item.id)}
+
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
+        <Typography variant="h6" sx={{ mb: 0.5 }}>
+          When should everything be ready?
+        </Typography>
+        <TimeInput
+          label="Ready time"
+          value={readyTime}
+          onChange={onReadyTimeChange}
         />
-      ))}
+      </Paper>
+
+      <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+        <AddItem addAction={onAddItem} />
+      </Box>
+
+      {scheduledItems.length === 0 ? (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 3,
+            textAlign: "center",
+            borderStyle: "dashed",
+            color: "text.secondary",
+          }}
+        >
+          <Typography variant="body1" sx={{ fontWeight: 600, mb: 0.5 }}>
+            Your schedule is ready for its first item
+          </Typography>
+          <Typography variant="body2">
+            Add a dish to see when it needs to go in.
+          </Typography>
+        </Paper>
+      ) : (
+        <Box>
+          <Typography
+            variant="overline"
+            sx={{ display: "block", mb: 1, color: "text.secondary" }}
+          >
+            Your cooking schedule
+          </Typography>
+          {scheduledItems.map((item) => (
+            <DisplayItem
+              key={item.id}
+              name={item.name}
+              hours={item.hours}
+              minutes={item.minutes}
+              endTime={readyTime}
+              editAction={(updatedItem) => onEditItem(item.id, updatedItem)}
+              deleteAction={() => onDeleteItem(item.id)}
+            />
+          ))}
+        </Box>
+      )}
     </>
   );
 };

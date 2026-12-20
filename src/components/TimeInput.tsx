@@ -8,7 +8,7 @@ interface TimeInputProps {
 }
 
 const TimeInput: React.FC<TimeInputProps> = ({
-  label = "Select Time",
+  label = "Ready time",
   value,
   onChange,
 }) => {
@@ -22,7 +22,7 @@ const TimeInput: React.FC<TimeInputProps> = ({
       type="time"
       value={value}
       onChange={handleChange}
-      variant="filled"
+      variant="outlined"
       InputLabelProps={{
         shrink: true,
       }}

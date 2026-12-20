@@ -66,6 +66,7 @@ const AddItem: React.FC<AddItemProps> = ({
         variant={isEditing ? "outlined" : "contained"}
         size={isEditing ? "small" : "medium"}
         onClick={openModal}
+        sx={{ width: { xs: "100%", sm: "auto" }, fontWeight: 600 }}
       >
         {isEditing ? "Edit" : "Add Item"}
       </Button>
