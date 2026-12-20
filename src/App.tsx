@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import "./App.css";
 import {
   Alert,
-  Box,
+  CssBaseline,
   Container,
+  FormControlLabel,
+  Paper,
+  Switch,
+  ThemeProvider,
   ToggleButton,
   ToggleButtonGroup,
+  createTheme,
 } from "@mui/material";
 import CookMode from "./components/CookMode";
 import PlanMode from "./components/PlanMode";
@@ -18,6 +23,7 @@ const STORAGE_KEY = "roast-mate:schedule";
 interface StoredSchedule {
   readyTime: string;
   scheduledItems: ScheduleItem[];
+  darkMode: boolean;
   error?: string;
 }
 
@@ -43,7 +49,9 @@ const isScheduleItem = (value: unknown): value is ScheduleItem => {
 const loadSchedule = (): StoredSchedule => {
   try {
     const storedValue = window.localStorage.getItem(STORAGE_KEY);
-    if (!storedValue) return { readyTime: "19:00", scheduledItems: [] };
+    if (!storedValue) {
+      return { readyTime: "19:00", scheduledItems: [], darkMode: false };
+    }
 
     const parsed: unknown = JSON.parse(storedValue);
     if (typeof parsed !== "object" || parsed === null) {
@@ -63,12 +71,14 @@ const loadSchedule = (): StoredSchedule => {
     return {
       readyTime: schedule.readyTime,
       scheduledItems: schedule.scheduledItems,
+      darkMode: typeof schedule.darkMode === "boolean" ? schedule.darkMode : false,
     };
   } catch (error) {
     console.error("Unable to load the saved schedule.", error);
     return {
       readyTime: "19:00",
       scheduledItems: [],
+      darkMode: false,
       error: "The saved schedule could not be loaded. A fresh schedule is shown.",
     };
   }
@@ -77,11 +87,12 @@ const loadSchedule = (): StoredSchedule => {
 const saveSchedule = (
   readyTime: string,
   scheduledItems: ScheduleItem[],
+  darkMode: boolean,
 ): string | undefined => {
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ readyTime, scheduledItems }),
+      JSON.stringify({ readyTime, scheduledItems, darkMode }),
     );
     return undefined;
   } catch (error) {
@@ -96,12 +107,38 @@ function App() {
   const [scheduledItems, setScheduledItems] = useState(
     initialSchedule.scheduledItems,
   );
+  const [darkMode, setDarkMode] = useState(initialSchedule.darkMode);
   const [mode, setMode] = useState<AppMode>("plan");
   const [storageError, setStorageError] = useState(initialSchedule.error);
+  const theme = useMemo(
+    () =>
+      createTheme({
+        palette: { mode: darkMode ? "dark" : "light" },
+        shape: { borderRadius: 12 },
+        components: {
+          MuiButton: {
+            styleOverrides: {
+              root: { minHeight: 44, borderRadius: 10, textTransform: "none" },
+            },
+          },
+          MuiToggleButton: {
+            styleOverrides: {
+              root: { minHeight: 44, textTransform: "none" },
+            },
+          },
+        },
+      }),
+    [darkMode],
+  );
 
   const handleReadyTimeChange = (newReadyTime: string) => {
     setReadyTime(newReadyTime);
-    setStorageError(saveSchedule(newReadyTime, scheduledItems));
+    setStorageError(saveSchedule(newReadyTime, scheduledItems, darkMode));
+  };
+
+  const handleDarkModeChange = (enabled: boolean) => {
+    setDarkMode(enabled);
+    setStorageError(saveSchedule(readyTime, scheduledItems, enabled));
   };
 
   const handleAddItem = (item: {
@@ -114,7 +151,7 @@ function App() {
       { ...item, id: crypto.randomUUID() },
     ];
     setScheduledItems(updatedItems);
-    setStorageError(saveSchedule(readyTime, updatedItems));
+    setStorageError(saveSchedule(readyTime, updatedItems, darkMode));
   };
 
   const handleEditItem = (
@@ -125,7 +162,7 @@ function App() {
       existingItem.id === id ? { ...existingItem, ...item } : existingItem,
     );
     setScheduledItems(updatedItems);
-    setStorageError(saveSchedule(readyTime, updatedItems));
+    setStorageError(saveSchedule(readyTime, updatedItems, darkMode));
   };
 
   const handleDeleteItem = (id: string) => {
@@ -133,7 +170,7 @@ function App() {
       (existingItem) => existingItem.id !== id,
     );
     setScheduledItems(updatedItems);
-    setStorageError(saveSchedule(readyTime, updatedItems));
+    setStorageError(saveSchedule(readyTime, updatedItems, darkMode));
   };
 
   const handleStartedChange = (id: string, started: boolean) => {
@@ -143,52 +180,78 @@ function App() {
         : item,
     );
     setScheduledItems(updatedItems);
-    setStorageError(saveSchedule(readyTime, updatedItems));
+    setStorageError(saveSchedule(readyTime, updatedItems, darkMode));
   };
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
-      <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
-        <ToggleButtonGroup
-          value={mode}
-          exclusive
-          onChange={(_, nextMode: AppMode | null) => {
-            if (nextMode) setMode(nextMode);
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            justifyContent: "center",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 2,
+            p: 1.5,
+            mb: 4,
+            borderRadius: 3,
           }}
-          aria-label="app mode"
         >
-          <ToggleButton value="plan" aria-label="plan mode">
-            Plan
-          </ToggleButton>
-          <ToggleButton value="cook" aria-label="cook mode">
-            Cook
-          </ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+          <ToggleButtonGroup
+            value={mode}
+            exclusive
+            onChange={(_, nextMode: AppMode | null) => {
+              if (nextMode) setMode(nextMode);
+            }}
+            aria-label="app mode"
+          >
+            <ToggleButton value="plan" aria-label="plan mode">
+              Plan
+            </ToggleButton>
+            <ToggleButton value="cook" aria-label="cook mode">
+              Cook
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={darkMode}
+                onChange={(_, checked) => handleDarkModeChange(checked)}
+              />
+            }
+            label="Dark mode"
+            sx={{ m: 0 }}
+          />
+        </Paper>
 
-      {storageError && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
-          {storageError}
-        </Alert>
-      )}
+        {storageError && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            {storageError}
+          </Alert>
+        )}
 
-      {mode === "plan" ? (
-        <PlanMode
-          readyTime={readyTime}
-          scheduledItems={scheduledItems}
-          onReadyTimeChange={handleReadyTimeChange}
-          onAddItem={handleAddItem}
-          onEditItem={handleEditItem}
-          onDeleteItem={handleDeleteItem}
-        />
-      ) : (
-        <CookMode
-          readyTime={readyTime}
-          scheduledItems={scheduledItems}
-          onStartedChange={handleStartedChange}
-        />
-      )}
-    </Container>
+        {mode === "plan" ? (
+          <PlanMode
+            readyTime={readyTime}
+            scheduledItems={scheduledItems}
+            onReadyTimeChange={handleReadyTimeChange}
+            onAddItem={handleAddItem}
+            onEditItem={handleEditItem}
+            onDeleteItem={handleDeleteItem}
+          />
+        ) : (
+          <CookMode
+            readyTime={readyTime}
+            scheduledItems={scheduledItems}
+            onStartedChange={handleStartedChange}
+          />
+        )}
+      </Container>
+    </ThemeProvider>
   );
 }
 

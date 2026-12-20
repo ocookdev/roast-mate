@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Checkbox,
-  Divider,
   FormControlLabel,
+  Paper,
   Typography,
 } from "@mui/material";
 import type { ScheduleItem } from "../types";
@@ -71,26 +71,48 @@ const CookMode: React.FC<CookModeProps> = ({
 
   return (
     <Box sx={{ textAlign: "center" }}>
-      <Typography
-        component="time"
-        variant="h2"
-        sx={{ display: "block", mb: 1, fontVariantNumeric: "tabular-nums" }}
-      >
-        {currentTime.toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        })}
-      </Typography>
-      <Typography variant="h6" sx={{ mb: 4, color: "text.secondary" }}>
-        Ready at {readyTime}
-      </Typography>
+      <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, mb: 3 }}>
+        <Typography
+          variant="overline"
+          sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: 1.5 }}
+        >
+          Current time
+        </Typography>
+        <Typography
+          component="time"
+          variant="h2"
+          sx={{
+            display: "block",
+            mb: 1,
+            color: "primary.main",
+            fontSize: { xs: "3rem", sm: "4rem" },
+            fontWeight: 700,
+            fontVariantNumeric: "tabular-nums",
+            lineHeight: 1.1,
+          }}
+        >
+          {currentTime.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
+          })}
+        </Typography>
+        <Typography color="text.secondary">
+          Ready to serve at{" "}
+          <Box component="span" sx={{ color: "text.primary", fontWeight: 700 }}>
+            {readyTime}
+          </Box>
+        </Typography>
+      </Paper>
 
       {sortedItems.length === 0 ? (
-        <Typography color="text.secondary">
-          No items scheduled. Switch to Plan mode to add some.
-        </Typography>
+        <Paper
+          variant="outlined"
+          sx={{ p: 3, color: "text.secondary", borderStyle: "dashed" }}
+        >
+          No items scheduled yet. Switch to Plan mode to add some.
+        </Paper>
       ) : (
         sortedItems.map((item) => {
           const startMinutes = getStartMinutes(readyTime, item);
@@ -117,19 +139,28 @@ const CookMode: React.FC<CookModeProps> = ({
               .join(" ") || "0m";
 
           return (
-            <Box key={item.id}>
+            <Paper
+              key={item.id}
+              variant="outlined"
+              sx={{ p: { xs: 2, sm: 2.5 }, mb: 1.5, textAlign: "left" }}
+            >
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: "1fr auto",
+                  gridTemplateColumns: "minmax(0, 1fr) auto",
                   alignItems: "center",
-                  gap: 3,
-                  py: 2,
-                  textAlign: "left",
+                  gap: { xs: 1.5, sm: 3 },
                 }}
               >
-                <Box>
-                  <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontSize: { xs: "1.25rem", sm: "1.5rem" },
+                      fontWeight: 700,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     {item.name}
                   </Typography>
                   <Typography color="text.secondary">
@@ -142,7 +173,12 @@ const CookMode: React.FC<CookModeProps> = ({
                         ? "error"
                         : "text.primary"
                     }
-                    sx={{ fontVariantNumeric: "tabular-nums" }}
+                    sx={{
+                      mt: 1,
+                      fontWeight: 600,
+                      fontVariantNumeric: "tabular-nums",
+                      overflowWrap: "anywhere",
+                    }}
                   >
                     {startedAt !== undefined
                       ? `Went in at ${new Date(startedAt).toLocaleTimeString(
@@ -157,7 +193,9 @@ const CookMode: React.FC<CookModeProps> = ({
                         · Cooking for ${formatCountdown(secondsCooking)}`
                       : secondsUntilStart > 0
                         ? `Start cooking in ${formatCountdown(secondsUntilStart)}`
-                        : `Overdue by ${formatCountdown(secondsUntilStart)}`}
+                        : secondsUntilStart === 0
+                          ? "Put in now"
+                          : `Overdue by ${formatCountdown(secondsUntilStart)}`}
                   </Typography>
                   <FormControlLabel
                     control={
@@ -168,18 +206,34 @@ const CookMode: React.FC<CookModeProps> = ({
                         }
                       />
                     }
-                    label="Started cooking"
+                    label="I put this in"
+                    sx={{ mt: 0.5, ml: -1 }}
                   />
                 </Box>
-                <Typography
-                  variant="h4"
-                  sx={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {formatMinutes(startMinutes)}
-                </Typography>
+                <Box sx={{ textAlign: "right" }}>
+                  <Typography
+                    variant="overline"
+                    sx={{
+                      display: "block",
+                      color: "text.secondary",
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    Start
+                  </Typography>
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      color: "primary.main",
+                      fontWeight: 700,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {formatMinutes(startMinutes)}
+                  </Typography>
+                </Box>
               </Box>
-              <Divider />
-            </Box>
+            </Paper>
           );
         })
       )}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Typography, Divider, Button } from "@mui/material";
+import { Box, Typography, Button, Paper } from "@mui/material";
 import AddItem from "./AddItem";
 
 interface DisplayItemProps {
@@ -37,43 +37,68 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
   };
 
   return (
-    <Box sx={{ mb: 2 }}>
+    <Paper
+      variant="outlined"
+      sx={{ mb: 1.5, p: { xs: 2, sm: 2.5 }, borderRadius: 3 }}
+    >
       <Box
         sx={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
           gap: 2,
-          py: 1,
+          flexWrap: "wrap",
         }}
       >
-        <Typography variant="body1" sx={{ flex: 1, fontWeight: 500 }}>
-          {name}
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{ color: "text.secondary", minWidth: "fit-content" }}
+        <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
+          <Typography
+            variant="h6"
+            sx={{ fontWeight: 600, overflowWrap: "anywhere" }}
+          >
+            {name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Takes {formatTime()}
+          </Typography>
+        </Box>
+        <Box
+          sx={{
+            flex: { xs: "1 1 100%", sm: "0 0 auto" },
+            textAlign: { xs: "left", sm: "right" },
+          }}
         >
-          Takes: {formatTime()}
-        </Typography>
-        <Typography variant="body1" sx={{ flex: 1, fontWeight: 500 }}>
-          Start cooking at: {getStartTime()}
-        </Typography>
-        <AddItem
-          initialItem={{ name, hours, minutes }}
-          editAction={editAction}
-        />
-        <Button
-          variant="outlined"
-          color="error"
-          size="small"
-          onClick={deleteAction}
+          <Typography
+            variant="overline"
+            sx={{ display: "block", color: "text.secondary", lineHeight: 1.3 }}
+          >
+            Start cooking
+          </Typography>
+          <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
+            {getStartTime()}
+          </Typography>
+        </Box>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 1,
+            width: { xs: "100%", sm: "auto" },
+            "& > *": { flex: { xs: 1, sm: "initial" } },
+          }}
         >
-          Delete
-        </Button>
+          <AddItem
+            initialItem={{ name, hours, minutes }}
+            editAction={editAction}
+          />
+          <Button
+            variant="outlined"
+            color="error"
+            size="small"
+            onClick={deleteAction}
+          >
+            Delete
+          </Button>
+        </Box>
       </Box>
-      <Divider />
-    </Box>
+    </Paper>
   );
 };
 
