@@ -1,11 +1,18 @@
 import React from "react";
-import { Box, Typography, Divider } from "@mui/material";
+import { Box, Typography, Divider, Button } from "@mui/material";
+import AddItem from "./AddItem";
 
 interface DisplayItemProps {
   name: string;
   hours: number;
   minutes: number;
   endTime: string;
+  editAction: (item: {
+    name: string;
+    hours: number;
+    minutes: number;
+  }) => void;
+  deleteAction: () => void;
 }
 
 const DisplayItem: React.FC<DisplayItemProps> = ({
@@ -13,6 +20,8 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
   hours,
   minutes,
   endTime,
+  editAction,
+  deleteAction,
 }) => {
   const getStartTime = () => {
     const date = new Date(`1970-01-01T${endTime}:00`);
@@ -50,6 +59,18 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
         <Typography variant="body1" sx={{ flex: 1, fontWeight: 500 }}>
           Start cooking at: {getStartTime()}
         </Typography>
+        <AddItem
+          initialItem={{ name, hours, minutes }}
+          editAction={editAction}
+        />
+        <Button
+          variant="outlined"
+          color="error"
+          size="small"
+          onClick={deleteAction}
+        >
+          Delete
+        </Button>
       </Box>
       <Divider />
     </Box>
