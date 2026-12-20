@@ -6,6 +6,7 @@ import { Box, Container, Typography } from "@mui/material";
 import DisplayItem from "./components/DisplayItem";
 
 interface ScheduleItem {
+  id: string;
   name: string;
   hours: number;
   minutes: number;
@@ -20,8 +21,27 @@ function App() {
     hours: number;
     minutes: number;
   }) => {
-    console.log("New item added to the schedule:", item);
-    setScheduledItems((prevItems) => [...prevItems, item]);
+    setScheduledItems((prevItems) => [
+      ...prevItems,
+      { ...item, id: crypto.randomUUID() },
+    ]);
+  };
+
+  const handleEditItem = (
+    id: string,
+    item: { name: string; hours: number; minutes: number },
+  ) => {
+    setScheduledItems((prevItems) =>
+      prevItems.map((existingItem) =>
+        existingItem.id === id ? { ...existingItem, ...item } : existingItem,
+      ),
+    );
+  };
+
+  const handleDeleteItem = (id: string) => {
+    setScheduledItems((prevItems) =>
+      prevItems.filter((existingItem) => existingItem.id !== id),
+    );
   };
 
   return (
@@ -60,11 +80,13 @@ function App() {
       <AddItem addAction={handleAddItem} />
       {scheduledItems.map((item) => (
         <DisplayItem
-          key={item.name}
+          key={item.id}
           name={item.name}
           hours={item.hours}
           minutes={item.minutes}
           endTime={readyTime}
+          editAction={(updatedItem) => handleEditItem(item.id, updatedItem)}
+          deleteAction={() => handleDeleteItem(item.id)}
         />
       ))}
     </Container>
