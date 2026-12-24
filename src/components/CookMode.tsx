@@ -6,6 +6,12 @@ import {
   Paper,
   Typography,
 } from "@mui/material";
+import {
+  formatClockMinutes,
+  formatDuration,
+  getItemStageDates,
+  getItemStageTimes,
+} from "../schedule";
 import type { ScheduleItem } from "../types";
 
 interface CookModeProps {
@@ -13,31 +19,6 @@ interface CookModeProps {
   scheduledItems: ScheduleItem[];
   onStartedChange: (id: string, started: boolean) => void;
 }
-
-const getStartMinutes = (readyTime: string, item: ScheduleItem): number => {
-  const [hours, minutes] = readyTime.split(":").map(Number);
-  const readyMinutes = hours * 60 + minutes;
-  const durationMinutes = item.hours * 60 + item.minutes;
-  return (readyMinutes - durationMinutes + 24 * 60) % (24 * 60);
-};
-
-const formatMinutes = (minutes: number): string => {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${String(hours).padStart(2, "0")}:${String(remainingMinutes).padStart(2, "0")}`;
-};
-
-const getStartDate = (
-  readyTime: string,
-  item: ScheduleItem,
-  now: Date,
-): Date => {
-  const [hours, minutes] = readyTime.split(":").map(Number);
-  const startDate = new Date(now);
-  startDate.setHours(hours, minutes, 0, 0);
-  startDate.setMinutes(startDate.getMinutes() - item.hours * 60 - item.minutes);
-  return startDate;
-};
 
 const formatCountdown = (seconds: number): string => {
   const absoluteSeconds = Math.abs(seconds);
@@ -64,7 +45,9 @@ const CookMode: React.FC<CookModeProps> = ({
   const sortedItems = useMemo(
     () =>
       [...scheduledItems].sort(
-        (a, b) => getStartMinutes(readyTime, a) - getStartMinutes(readyTime, b),
+        (a, b) =>
+          getItemStageTimes(readyTime, a).firstStartMinutes -
+          getItemStageTimes(readyTime, b).firstStartMinutes,
       ),
     [readyTime, scheduledItems],
   );
@@ -115,11 +98,13 @@ const CookMode: React.FC<CookModeProps> = ({
         </Paper>
       ) : (
         sortedItems.map((item) => {
-          const startMinutes = getStartMinutes(readyTime, item);
+          const stageTimes = getItemStageTimes(readyTime, item);
+          const stageDates = getItemStageDates(readyTime, item, currentTime);
+          const startMinutes = stageTimes.firstStartMinutes;
           const startedAt = item.startedAt;
           const isStarted = startedAt !== undefined;
           const secondsUntilStart = Math.ceil(
-            (getStartDate(readyTime, item, currentTime).getTime() -
+            (stageDates.firstStart.getTime() -
               currentTime.getTime()) /
               1000,
           );
@@ -130,13 +115,20 @@ const CookMode: React.FC<CookModeProps> = ({
                   0,
                   Math.floor((currentTime.getTime() - startedAt) / 1000),
                 );
-          const duration =
-            [
-              item.hours > 0 ? `${item.hours}h` : "",
-              item.minutes > 0 ? `${item.minutes}m` : "",
-            ]
-              .filter(Boolean)
-              .join(" ") || "0m";
+          const hasExtraStages =
+            (item.parboilingMinutes ?? 0) > 0 ||
+            (item.restingMinutes ?? 0) > 0;
+          const stageSchedule = [
+            ...(item.parboilingMinutes
+              ? [
+                  `Parboil ${formatClockMinutes(stageTimes.parboilingStartMinutes)}`,
+                ]
+              : []),
+            `Cook ${formatClockMinutes(stageTimes.cookingStartMinutes)}`,
+            ...(item.restingMinutes
+              ? [`Rest ${formatClockMinutes(stageTimes.restingStartMinutes)}`]
+              : []),
+          ].join(" -> ");
 
           return (
             <Paper
@@ -164,8 +156,23 @@ const CookMode: React.FC<CookModeProps> = ({
                     {item.name}
                   </Typography>
                   <Typography color="text.secondary">
-                    Takes {duration}
+                    Cook {formatDuration(item.hours * 60 + item.minutes)}
+                    {item.parboilingMinutes
+                      ? ` | Parboil ${formatDuration(item.parboilingMinutes)}`
+                      : ""}
+                    {item.restingMinutes
+                      ? ` | Rest ${formatDuration(item.restingMinutes)}`
+                      : ""}
                   </Typography>
+                  {hasExtraStages && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: "block", mt: 0.5 }}
+                    >
+                      {stageSchedule}
+                    </Typography>
+                  )}
                   <Typography
                     variant="body1"
                     color={
@@ -192,7 +199,9 @@ const CookMode: React.FC<CookModeProps> = ({
                         )} 
                         · Cooking for ${formatCountdown(secondsCooking)}`
                       : secondsUntilStart > 0
-                        ? `Start cooking in ${formatCountdown(secondsUntilStart)}`
+                        ? `Start ${
+                            item.parboilingMinutes ? "parboiling" : "cooking"
+                          } in ${formatCountdown(secondsUntilStart)}`
                         : secondsUntilStart === 0
                           ? "Put in now"
                           : `Overdue by ${formatCountdown(secondsUntilStart)}`}
@@ -219,7 +228,7 @@ const CookMode: React.FC<CookModeProps> = ({
                       lineHeight: 1.3,
                     }}
                   >
-                    Start
+                    {item.parboilingMinutes ? "Parboil" : "Cook"}
                   </Typography>
                   <Typography
                     variant="h5"
@@ -229,7 +238,7 @@ const CookMode: React.FC<CookModeProps> = ({
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {formatMinutes(startMinutes)}
+                    {formatClockMinutes(startMinutes)}
                   </Typography>
                 </Box>
               </Box>

@@ -2,17 +2,14 @@ import { Box, Paper, Typography } from "@mui/material";
 import AddItem from "./AddItem";
 import DisplayItem from "./DisplayItem";
 import TimeInput from "./TimeInput";
-import type { ScheduleItem } from "../types";
+import type { ItemDetails, ScheduleItem } from "../types";
 
 interface PlanModeProps {
   readyTime: string;
   scheduledItems: ScheduleItem[];
   onReadyTimeChange: (readyTime: string) => void;
-  onAddItem: (item: { name: string; hours: number; minutes: number }) => void;
-  onEditItem: (
-    id: string,
-    item: { name: string; hours: number; minutes: number },
-  ) => void;
+  onAddItem: (item: ItemDetails) => void;
+  onEditItem: (id: string, item: ItemDetails) => void;
   onDeleteItem: (id: string) => void;
 }
 
@@ -95,6 +92,8 @@ const PlanMode: React.FC<PlanModeProps> = ({
               name={item.name}
               hours={item.hours}
               minutes={item.minutes}
+              parboilingMinutes={item.parboilingMinutes}
+              restingMinutes={item.restingMinutes}
               endTime={readyTime}
               editAction={(updatedItem) => onEditItem(item.id, updatedItem)}
               deleteAction={() => onDeleteItem(item.id)}
