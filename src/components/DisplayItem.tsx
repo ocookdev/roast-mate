@@ -1,17 +1,21 @@
 import React from "react";
 import { Box, Typography, Button, Paper } from "@mui/material";
 import AddItem from "./AddItem";
+import {
+  formatClockMinutes,
+  formatDuration,
+  getItemStageTimes,
+} from "../schedule";
+import type { ItemDetails } from "../types";
 
 interface DisplayItemProps {
-  name: string;
-  hours: number;
-  minutes: number;
+  name: ItemDetails["name"];
+  hours: ItemDetails["hours"];
+  minutes: ItemDetails["minutes"];
+  parboilingMinutes?: ItemDetails["parboilingMinutes"];
+  restingMinutes?: ItemDetails["restingMinutes"];
   endTime: string;
-  editAction: (item: {
-    name: string;
-    hours: number;
-    minutes: number;
-  }) => void;
+  editAction: (item: ItemDetails) => void;
   deleteAction: () => void;
 }
 
@@ -19,22 +23,23 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
   name,
   hours,
   minutes,
+  parboilingMinutes,
+  restingMinutes,
   endTime,
   editAction,
   deleteAction,
 }) => {
-  const getStartTime = () => {
-    const date = new Date(`1970-01-01T${endTime}:00`);
-    date.setHours(date.getHours() - hours);
-    date.setMinutes(date.getMinutes() - minutes);
-    return date.toTimeString().slice(0, 5);
-  };
-  const formatTime = () => {
-    const parts = [];
-    if (hours > 0) parts.push(`${hours}h`);
-    if (minutes > 0) parts.push(`${minutes}m`);
-    return parts.length > 0 ? parts.join(" ") : "0m";
-  };
+  const itemDetails = { name, hours, minutes, parboilingMinutes, restingMinutes };
+  const stageTimes = getItemStageTimes(endTime, itemDetails);
+  const stageSchedule = [
+    ...(parboilingMinutes
+      ? [`Parboil ${formatClockMinutes(stageTimes.parboilingStartMinutes)}`]
+      : []),
+    `Cook ${formatClockMinutes(stageTimes.cookingStartMinutes)}`,
+    ...(restingMinutes
+      ? [`Rest ${formatClockMinutes(stageTimes.restingStartMinutes)}`]
+      : []),
+  ].join(" -> ");
 
   return (
     <Paper
@@ -57,8 +62,21 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
             {name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Takes {formatTime()}
+            Cook {formatDuration(hours * 60 + minutes)}
+            {parboilingMinutes
+              ? ` | Parboil ${formatDuration(parboilingMinutes)}`
+              : ""}
+            {restingMinutes ? ` | Rest ${formatDuration(restingMinutes)}` : ""}
           </Typography>
+          {(parboilingMinutes || restingMinutes) && (
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: "block", mt: 0.5 }}
+            >
+              {stageSchedule}
+            </Typography>
+          )}
         </Box>
         <Box
           sx={{
@@ -70,10 +88,10 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
             variant="overline"
             sx={{ display: "block", color: "text.secondary", lineHeight: 1.3 }}
           >
-            Start cooking
+            {parboilingMinutes ? "Parboil starts" : "Cooking starts"}
           </Typography>
           <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
-            {getStartTime()}
+            {formatClockMinutes(stageTimes.firstStartMinutes)}
           </Typography>
         </Box>
         <Box
@@ -84,10 +102,7 @@ const DisplayItem: React.FC<DisplayItemProps> = ({
             "& > *": { flex: { xs: 1, sm: "initial" } },
           }}
         >
-          <AddItem
-            initialItem={{ name, hours, minutes }}
-            editAction={editAction}
-          />
+          <AddItem initialItem={itemDetails} editAction={editAction} />
           <Button
             variant="outlined"
             color="error"

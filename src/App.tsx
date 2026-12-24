@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import CookMode from "./components/CookMode";
 import PlanMode from "./components/PlanMode";
-import type { ScheduleItem } from "./types";
+import type { ItemDetails, ScheduleItem } from "./types";
 
 type AppMode = "plan" | "cook";
 
@@ -40,6 +40,14 @@ const isScheduleItem = (value: unknown): value is ScheduleItem => {
     typeof item.minutes === "number" &&
     Number.isFinite(item.minutes) &&
     item.minutes >= 0 &&
+    (item.parboilingMinutes === undefined ||
+      (typeof item.parboilingMinutes === "number" &&
+        Number.isFinite(item.parboilingMinutes) &&
+        item.parboilingMinutes >= 0)) &&
+    (item.restingMinutes === undefined ||
+      (typeof item.restingMinutes === "number" &&
+        Number.isFinite(item.restingMinutes) &&
+        item.restingMinutes >= 0)) &&
     (item.startedAt === undefined ||
       (typeof item.startedAt === "number" &&
         Number.isFinite(item.startedAt)))
@@ -141,11 +149,7 @@ function App() {
     setStorageError(saveSchedule(readyTime, scheduledItems, enabled));
   };
 
-  const handleAddItem = (item: {
-    name: string;
-    hours: number;
-    minutes: number;
-  }) => {
+  const handleAddItem = (item: ItemDetails) => {
     const updatedItems = [
       ...scheduledItems,
       { ...item, id: crypto.randomUUID() },
@@ -154,10 +158,7 @@ function App() {
     setStorageError(saveSchedule(readyTime, updatedItems, darkMode));
   };
 
-  const handleEditItem = (
-    id: string,
-    item: { name: string; hours: number; minutes: number },
-  ) => {
+  const handleEditItem = (id: string, item: ItemDetails) => {
     const updatedItems = scheduledItems.map((existingItem) =>
       existingItem.id === id ? { ...existingItem, ...item } : existingItem,
     );
